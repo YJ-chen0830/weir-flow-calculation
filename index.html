@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>堰流量計算 | Weir Flow Calculation</title>
+<script src="https://yj-chen0830.github.io/jrh-core/jrh-core.js?v=3" defer></script>
+<style>
+  :root{--navy:#0b1f3a;--navy2:#13284a;--gold:#c9a14a;--gold2:#e0bf6e;--bg:#f5f3ee;--ink:#1c2530;--line:#d8d2c2;--water:#2f88c5;--foam:#eef6fb;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Noto Sans TC","Segoe UI",sans-serif;background:linear-gradient(180deg,#eff5f8 0%,var(--bg) 22%,#f7f4ec 100%);color:var(--ink);}
+  header{background:linear-gradient(135deg,var(--navy),#17456c 58%,#2d7fb5);color:#f5f3ee;padding:28px 32px;}
+  header h1{margin:0;font-size:22px;}
+  header span{color:#d8efff;font-size:13px;display:block;margin-top:4px;}
+  main{max-width:1060px;margin:0 auto;padding:28px 20px 60px;}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:24px;}
+  @media(max-width:820px){.grid{grid-template-columns:1fr;}}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px;box-shadow:0 2px 8px rgba(0,0,0,.05);}
+  .card h2{font-size:14.5px;margin:0 0 18px;color:var(--navy);font-weight:700;display:flex;align-items:center;gap:8px;border-bottom:2px solid var(--gold);padding-bottom:10px;}
+  label{display:block;font-size:12px;color:#666;margin:10px 0 4px;font-weight:500;}
+  input,select{width:100%;padding:8px 11px;border:1.5px solid var(--line);border-radius:7px;font-size:13.5px;background:#fafaf8;}
+  input:focus,select:focus{outline:none;border-color:var(--gold);}
+  .sec{font-size:12px;font-weight:700;color:var(--navy);margin:16px 0 6px;border-left:4px solid var(--gold);padding-left:9px;letter-spacing:.04em;text-transform:uppercase;}
+  .note{font-size:11.5px;color:#5f6670;margin-top:12px;line-height:1.75;background:var(--foam);border:1px solid #d7e7f1;border-radius:8px;padding:10px 12px;}
+  button.calc-btn{margin-top:16px;width:100%;padding:12px;border:none;border-radius:8px;background:var(--navy);color:#fff;font-size:14.5px;font-weight:700;cursor:pointer;}
+  button.calc-btn:hover{background:var(--navy2);}
+  button.pro-btn{margin-top:12px;width:100%;padding:12px;border:none;border-radius:8px;background:var(--gold);color:var(--navy);font-size:14.5px;font-weight:700;cursor:pointer;}
+  button.pro-btn:hover{filter:brightness(1.08);}
+  table{width:100%;border-collapse:collapse;margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  th{background:var(--navy);color:#f5f3ee;font-weight:600;font-size:12px;padding:9px 10px;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  td{padding:9px 10px;font-size:13px;border-bottom:1px solid var(--line);}
+  tr:nth-child(even) td{background:#f9f7f3;}
+  td:last-child{text-align:right;font-weight:700;}
+  .err{margin-top:12px;padding:12px 14px;border-radius:8px;background:#fff1f1;border:1px solid #efc6c6;color:#a13030;font-size:12.5px;line-height:1.7;}
+  details.proc{margin-top:16px;border:1px solid var(--line);border-radius:8px;background:#fafaf8;overflow:hidden;}
+  details.proc summary{cursor:pointer;padding:10px 14px;font-weight:700;font-size:13px;color:var(--navy);user-select:none;list-style:none;display:flex;align-items:center;gap:6px;}
+  details.proc summary::before{content:"▶";font-size:10px;transition:transform .2s;}
+  details[open].proc summary::before{transform:rotate(90deg);}
+  details.proc pre{margin:0;padding:12px 16px 16px;font-family:"Courier New",monospace;font-size:11.5px;line-height:1.9;white-space:pre-wrap;color:#2c3e50;border-top:1px solid var(--line);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .proj-section{background:#fff;border:1px solid var(--gold);border-radius:10px;padding:18px 22px;margin-bottom:20px;}
+  .proj-section h3{margin:0 0 12px;color:var(--navy);font-size:14px;font-weight:700;}
+  .proj-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  @media(max-width:600px){.proj-grid{grid-template-columns:1fr;}}
+  .mob-tabs{display:none;}
+  .weir-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:#edf6fc;color:#19557d;font-size:11.5px;font-weight:700;margin-bottom:12px;}
+  .input-group{display:none;}
+  .input-group.active{display:block;}
+  .formula-box{margin-top:12px;padding:12px 14px;border-radius:8px;background:#f8f8f6;border:1px dashed #c9c3b4;font-size:12px;line-height:1.8;color:#495463;}
+  @media screen and (max-width:767px){
+    .mob-tabs{display:flex;background:transparent;border-bottom:2px solid var(--line);margin:0 -20px 0;padding:0 20px;}
+    .mob-tab{flex:1;padding:11px 4px;text-align:center;font-size:13.5px;font-weight:700;color:#888;cursor:pointer;background:transparent;border:none;border-bottom:3px solid transparent;}
+    .mob-tab.active{color:var(--navy);border-bottom-color:var(--gold);}
+    .grid{display:block;}
+    .grid>.card{display:none;}
+    .grid>.card.mob-active{display:block;}
+  }
+  @media print{
+    header,.no-print{display:none!important;}
+    body{background:#fff;margin:0;font-size:9pt;line-height:1.5;color:#111;}
+    main{padding:0;max-width:100%!important;}
+    .grid{grid-template-columns:1fr!important;gap:10pt!important;}
+    .card{box-shadow:none!important;border:1px solid #ccc!important;border-radius:4pt!important;padding:10pt 12pt!important;break-inside:avoid;}
+    .card h2{font-size:10.5pt!important;padding-bottom:6pt!important;margin-bottom:9pt!important;}
+    label{font-size:8pt!important;margin:6pt 0 2pt!important;}
+    .sec{font-size:8pt!important;margin:10pt 0 4pt!important;}
+    .note,.formula-box{font-size:7.5pt!important;padding:6pt 9pt!important;}
+    table{border:1px solid #bbb!important;border-radius:0!important;margin-top:6pt!important;}
+    th{font-size:8pt!important;padding:5pt 7pt!important;background:#0b1f3a!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    td{font-size:8.5pt!important;padding:5pt 7pt!important;}
+    tr:nth-child(even) td{background:#f5f5f5!important;}
+    details.proc{display:block!important;margin-top:10pt!important;border:1pt solid #0b1f3a!important;border-radius:4pt!important;break-inside:avoid;background:#f9f9f6!important;}
+    details.proc>summary{display:none!important;}
+    details.proc::before{content:"📋  計算過程（供第三方檢核）";display:block;font-weight:700;font-size:8pt;color:#0b1f3a;padding:6pt 10pt 4pt;border-bottom:1px solid #ccc;letter-spacing:.04em;}
+    details.proc>pre{font-size:7pt!important;line-height:1.65!important;white-space:pre-wrap!important;padding:6pt 10pt 10pt!important;color:#1a1a1a!important;font-family:"Courier New",monospace!important;}
+    .proj-section{border:1.5pt solid #0b1f3a!important;border-radius:4pt!important;}
+    button.pro-btn,button.calc-btn{display:none!important;}
+    @page{margin:15mm 12mm;size:A4;}
+  }
+</style>
+</head>
+<body data-tool="wfc">
+<header>
+  <a href="https://yj-chen0830.github.io/engineering-hub/" style="color:#d8efff;font-size:12.5px;text-decoration:none;display:inline-block;margin-bottom:8px;">← 返回工程計算中心</a>
+  <h1>🌊 堰流量計算（薄壁堰／三角堰／寬頂堰）</h1>
+  <span>Rehbock 矩形薄壁堰 · 90° V-notch 經驗式 · Broad-crested weir 標準流量公式</span>
+</header>
+<main>
+
+<div class="proj-section no-print" id="projSection">
+  <h3>📁 專案資訊（列印時帶入計算書封面）</h3>
+  <div class="proj-grid">
+    <div><label>工程名稱</label><input id="pj-name" placeholder="○○排水改善工程"></div>
+    <div><label>工程地點</label><input id="pj-loc" placeholder="○○市○○區"></div>
+    <div><label>承造廠商</label><input id="pj-contractor" placeholder="○○營造股份有限公司"></div>
+    <div><label>文件編號</label><input id="pj-docno" placeholder="WFC-CAL-001"></div>
+    <div><label>計算者</label><input id="pj-calc" placeholder="姓名"></div>
+    <div><label>審核者</label><input id="pj-review" placeholder="姓名"></div>
+    <div><label>計算日期</label><input id="pj-date" type="date"></div>
+  </div>
+</div>
+
+<div class="mob-tabs">
+  <button class="mob-tab active" onclick="switchMobTab('wfc-in',this)">📋 輸入參數</button>
+  <button class="mob-tab" id="mobTab-wfc-r" onclick="switchMobTab('wfc-r',this)">📊 計算結果</button>
+</div>
+
+<div class="grid">
+  <div class="card mob-active" data-tab="wfc-in">
+    <h2>堰型與輸入參數</h2>
+    <div class="weir-badge">🌊 適用：量水堰設計、渠道流量量測、初步校核</div>
+
+    <label>堰型選擇</label>
+    <select id="wfc-type">
+      <option value="rect">矩形薄壁堰（無側收縮，Rehbock）</option>
+      <option value="vnotch">90° 三角形薄壁堰（V-notch）</option>
+      <option value="broad">寬頂堰（Broad-crested）</option>
+    </select>
+
+    <div class="input-group active" id="group-rect">
+      <div class="sec">矩形薄壁堰輸入</div>
+      <div class="row2">
+        <div><label>堰寬 L (m)</label><input id="wfc-rect-L" type="number" step="0.01" min="0.01"></div>
+        <div><label>堰上水頭 H (m)</label><input id="wfc-rect-H" type="number" step="0.001" min="0.001"></div>
+      </div>
+      <label>堰高 P（堰頂至渠底）(m)</label>
+      <input id="wfc-rect-P" type="number" step="0.01" min="0.01">
+      <div class="formula-box">Cd = 0.605 + 0.08×(H/P) + 1/(305×H)<br>Q = (2/3) × Cd × √(2g) × L × H<sup>1.5</sup></div>
+    </div>
+
+    <div class="input-group" id="group-vnotch">
+      <div class="sec">90° V-notch 輸入</div>
+      <label>堰上水頭 H (m)</label>
+      <input id="wfc-v-H" type="number" step="0.001" min="0.001">
+      <div class="formula-box">Q = 1.4 × H<sup>2.5</sup></div>
+    </div>
+
+    <div class="input-group" id="group-broad">
+      <div class="sec">寬頂堰輸入</div>
+      <div class="row2">
+        <div><label>堰寬 L (m)</label><input id="wfc-broad-L" type="number" step="0.01" min="0.01"></div>
+        <div><label>堰上水頭 H (m)</label><input id="wfc-broad-H" type="number" step="0.001" min="0.001"></div>
+      </div>
+      <label>流量係數 Cd</label>
+      <input id="wfc-broad-Cd" type="number" step="0.01" min="0.01">
+      <div class="formula-box">Q = Cd × L × √g × H<sup>1.5</sup> × (2/3)<sup>1.5</sup></div>
+    </div>
+
+    <button class="calc-btn" onclick="calcWFC()">計算堰流量</button>
+    <div class="note">切換堰型時會自動帶入該堰型預設範例。結果同時輸出 `Q (cms)` 與 `Q (L/s)`，並在下方列出完整代入過程供第三方檢核。</div>
+  </div>
+
+  <div class="card" data-tab="wfc-r">
+    <h2>流量計算結果</h2>
+    <div id="wfc-result"><p style="color:#888">尚未計算</p></div>
+    <details class="proc" id="wfc-proc" style="display:none">
+      <summary>📋 計算過程（供第三方檢核）</summary>
+      <pre id="wfc-proc-text"></pre>
+    </details>
+    <button class="pro-btn no-print" onclick="openPro()">📄 產出計算書 PDF</button>
+  </div>
+</div>
+
+</main>
+<script>
+var WFC_DEFAULTS = {
+  rect: {L:1.2,H:0.25,P:0.6},
+  vnotch: {H:0.32},
+  broad: {L:2.0,H:0.35,Cd:0.35}
+};
+var G = 9.81;
+
+function switchMobTab(name,btn){
+  btn.parentElement.querySelectorAll('.mob-tab').forEach(function(t){t.classList.remove('active');});
+  btn.classList.add('active');
+  btn.parentElement.nextElementSibling.querySelectorAll('.card').forEach(function(c){
+    c.classList.toggle('mob-active',c.dataset.tab===name);
+  });
+}
+
+function openPro(){ JRH.checkEmail(function(){ jrhPrint('堰流量計算書'); }); }
+function v(id){return parseFloat(document.getElementById(id).value)||0;}
+function setVal(id,val){document.getElementById(id).value=val;}
+function f2(x){return x.toFixed(2);}
+function f3(x){return x.toFixed(3);}
+function f4(x){return x.toFixed(4);}
+function f5(x){return x.toFixed(5);}
+
+function applyDefaults(type){
+  if(type==='rect'){
+    setVal('wfc-rect-L',WFC_DEFAULTS.rect.L);
+    setVal('wfc-rect-H',WFC_DEFAULTS.rect.H);
+    setVal('wfc-rect-P',WFC_DEFAULTS.rect.P);
+  }else if(type==='vnotch'){
+    setVal('wfc-v-H',WFC_DEFAULTS.vnotch.H);
+  }else{
+    setVal('wfc-broad-L',WFC_DEFAULTS.broad.L);
+    setVal('wfc-broad-H',WFC_DEFAULTS.broad.H);
+    setVal('wfc-broad-Cd',WFC_DEFAULTS.broad.Cd);
+  }
+}
+
+function updateWeirUI(){
+  var type = document.getElementById('wfc-type').value;
+  document.querySelectorAll('.input-group').forEach(function(el){el.classList.remove('active');});
+  document.getElementById('group-'+type).classList.add('active');
+  applyDefaults(type);
+  calcWFC();
+}
+
+function showError(msg){
+  document.getElementById('wfc-result').innerHTML = '<div class="err">'+msg+'</div>';
+  document.getElementById('wfc-proc').style.display='none';
+}
+
+function calcWFC(){
+  var type = document.getElementById('wfc-type').value;
+  var Q = 0, Qls = 0, proc = '', summaryRows = '', title = '';
+
+  if(type==='rect'){
+    var L = v('wfc-rect-L');
+    var H = v('wfc-rect-H');
+    var P = v('wfc-rect-P');
+    if(L<=0 || H<=0 || P<=0){ return showError('矩形薄壁堰需輸入有效的 L、H、P，且三者皆須大於 0。'); }
+    var Cd = 0.605 + 0.08*(H/P) + 1/(305*H);
+    Q = (2/3)*Cd*Math.sqrt(2*G)*L*Math.pow(H,1.5);
+    Qls = Q*1000;
+    title = '矩形薄壁堰（無側收縮，Rehbock）';
+    summaryRows =
+      '<tr><td>堰型</td><td>'+title+'</td></tr>'+
+      '<tr><td>流量係數 Cd</td><td>'+f4(Cd)+'</td></tr>'+
+      '<tr><td>流量 Q</td><td>'+f5(Q)+' cms</td></tr>'+
+      '<tr><td>流量 Q</td><td>'+f2(Qls)+' L/s</td></tr>';
+    proc += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+    proc += '  矩形薄壁堰（無側收縮）- Rehbock 公式\n';
+    proc += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+    proc += '【輸入】\n';
+    proc += '  L = '+L+' m\n';
+    proc += '  H = '+H+' m\n';
+    proc += '  P = '+P+' m\n';
+    proc += '  g = '+G+' m/s²\n\n';
+    proc += '【1】流量係數 Cd\n';
+    proc += '  Cd = 0.605 + 0.08×(H/P) + 1/(305×H)\n';
+    proc += '     = 0.605 + 0.08×('+H+'/'+P+') + 1/(305×'+H+')\n';
+    proc += '     = '+f5(Cd)+'\n\n';
+    proc += '【2】流量 Q\n';
+    proc += '  Q = (2/3) × Cd × √(2g) × L × H^1.5\n';
+    proc += '    = (2/3) × '+f5(Cd)+' × √(2×'+G+') × '+L+' × '+H+'^1.5\n';
+    proc += '    = '+f5(Q)+' cms\n';
+    proc += '  Q = '+f2(Qls)+' L/s\n';
+  }else if(type==='vnotch'){
+    var Hv = v('wfc-v-H');
+    if(Hv<=0){ return showError('90° 三角形薄壁堰需輸入有效的 H，且 H 必須大於 0。'); }
+    Q = 1.4*Math.pow(Hv,2.5);
+    Qls = Q*1000;
+    title = '90° 三角形薄壁堰（V-notch）';
+    summaryRows =
+      '<tr><td>堰型</td><td>'+title+'</td></tr>'+
+      '<tr><td>流量 Q</td><td>'+f5(Q)+' cms</td></tr>'+
+      '<tr><td>流量 Q</td><td>'+f2(Qls)+' L/s</td></tr>';
+    proc += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+    proc += '  90° 三角形薄壁堰（V-notch）\n';
+    proc += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+    proc += '【輸入】\n';
+    proc += '  H = '+Hv+' m\n\n';
+    proc += '【流量公式】\n';
+    proc += '  Q = 1.4 × H^2.5\n';
+    proc += '    = 1.4 × '+Hv+'^2.5\n';
+    proc += '    = '+f5(Q)+' cms\n';
+    proc += '  Q = '+f2(Qls)+' L/s\n';
+  }else{
+    var Lb = v('wfc-broad-L');
+    var Hb = v('wfc-broad-H');
+    var Cdb = v('wfc-broad-Cd');
+    if(Lb<=0 || Hb<=0 || Cdb<=0){ return showError('寬頂堰需輸入有效的 L、H、Cd，且三者皆須大於 0。'); }
+    var factor = Math.pow(2/3,1.5);
+    Q = Cdb*Lb*Math.sqrt(G)*Math.pow(Hb,1.5)*factor;
+    Qls = Q*1000;
+    title = '寬頂堰（Broad-crested weir）';
+    summaryRows =
+      '<tr><td>堰型</td><td>'+title+'</td></tr>'+
+      '<tr><td>流量係數 Cd</td><td>'+f4(Cdb)+'</td></tr>'+
+      '<tr><td>係數 (2/3)^1.5</td><td>'+f5(factor)+'</td></tr>'+
+      '<tr><td>流量 Q</td><td>'+f5(Q)+' cms</td></tr>'+
+      '<tr><td>流量 Q</td><td>'+f2(Qls)+' L/s</td></tr>';
+    proc += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n';
+    proc += '  寬頂堰（Broad-crested weir）\n';
+    proc += '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n\n';
+    proc += '【輸入】\n';
+    proc += '  L = '+Lb+' m\n';
+    proc += '  H = '+Hb+' m\n';
+    proc += '  Cd = '+Cdb+'\n';
+    proc += '  g = '+G+' m/s²\n\n';
+    proc += '【1】係數計算\n';
+    proc += '  (2/3)^1.5 = '+f5(factor)+'\n\n';
+    proc += '【2】流量 Q\n';
+    proc += '  Q = Cd × L × √g × H^1.5 × (2/3)^1.5\n';
+    proc += '    = '+Cdb+' × '+Lb+' × √'+G+' × '+Hb+'^1.5 × '+f5(factor)+'\n';
+    proc += '    = '+f5(Q)+' cms\n';
+    proc += '  Q = '+f2(Qls)+' L/s\n';
+  }
+
+  document.getElementById('wfc-result').innerHTML =
+    '<table><tr><th>項目</th><th>數值</th></tr>'+summaryRows+'</table>';
+  document.getElementById('wfc-proc-text').textContent = proc;
+  document.getElementById('wfc-proc').style.display = '';
+  if(window.innerWidth<768){var b=document.getElementById('mobTab-wfc-r');if(b)switchMobTab('wfc-r',b);}
+}
+
+document.getElementById('wfc-type').addEventListener('change',updateWeirUI);
+document.querySelectorAll('input').forEach(function(el){
+  el.addEventListener('input',function(){
+    if(el.id.indexOf('wfc-')===0){ calcWFC(); }
+  });
+});
+applyDefaults('rect');
+calcWFC();
+</script>
+<script>
+window.jrhDocMeta={
+  "doc":"堰流量計算書",
+  "codes":[
+    "Rehbock 矩形薄壁堰流量公式",
+    "90° V-notch 薄壁堰公制經驗公式",
+    "Broad-crested weir 標準流量公式"
+  ],
+  "notes":[
+    "本工具適用於水利工程量水堰之初步設計與流量量測換算，輸入單位均採公制 SI 單位。",
+    "矩形薄壁堰公式適用無側收縮薄壁堰，使用前應確認來流條件、通氣條件與堰口幾何符合公式假設。",
+    "90° 三角堰採公制經驗式 Q=1.4H^2.5，適用標準 90° V 型缺口量測情境。",
+    "寬頂堰流量係數 Cd 受堰頂幾何、邊界條件與水流狀態影響，正式設計宜依試驗或規範建議值校核。",
+    "本工具未納入接近流速修正、淹沒流修正與現地率定誤差，作為正式送審文件前應由專業工程師複核。"
+  ]
+};
+</script>
+</body>
+</html>
