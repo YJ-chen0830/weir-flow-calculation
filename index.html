@@ -316,6 +316,7 @@ function calcWFC(){
   document.getElementById('wfc-proc-text').textContent = proc;
   document.getElementById('wfc-proc').style.display = '';
   if(window.innerWidth<768){var b=document.getElementById('mobTab-wfc-r');if(b)switchMobTab('wfc-r',b);}
+  if(window.JRH && JRH.saveOutput) JRH.saveOutput({Q_cms:Q, Q_ls:Qls});
 }
 
 document.getElementById('wfc-type').addEventListener('change',updateWeirUI);
